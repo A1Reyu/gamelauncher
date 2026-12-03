@@ -29,6 +29,13 @@ jobs:
           echo "Using: $ZIP"
           rm -rf proj && mkdir proj
           unzip -oq "$ZIP" -d proj
+      - name: Check module scripts and WebUI before building
+        run: |
+          cd proj/module
+          for f in service.sh customize.sh uninstall.sh bin/*.sh; do
+            sh -n "$f" && echo "ok  $f" || { echo "SYNTAX ERROR in $f"; exit 1; }
+          done
+          node -e "const h=require('fs').readFileSync('webroot/index.html','utf8');const m=h.match(/<script>([\s\S]*)<\/script>/);new Function(m[1]);console.log('ok  webroot/index.html')"
       - name: Build APK
         working-directory: proj
         run: gradle assembleDebug --no-daemon -Pvc=${{ github.run_number }}
@@ -40,6 +47,7 @@ jobs:
           cp "$APK" proj/module/system/priv-app/GameLauncher/GameLauncher.apk
           sed -i "s/^versionCode=.*/versionCode=${{ github.run_number }}/" proj/module/module.prop
           (cd proj/module && zip -qr ../../GameLauncher-Module.zip .)
+          echo "Module contents:"; unzip -l GameLauncher-Module.zip | awk '{print $4}' | grep -v '^$'
       - uses: actions/upload-artifact@v4
         with:
           name: GameLauncher-build
@@ -52,6 +60,9 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: Build ${{ github.run_number }}
           prerelease: true
+          body: |
+            Flash GameLauncher-Module.zip (the app is inside it), reboot, open the app once and grant root.
+            If something does not work, open the app > Diagnostics (copy and send).
           files: |
             GameLauncher.apk
             GameLauncher-Module.zip
