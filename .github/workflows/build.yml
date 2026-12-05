@@ -39,6 +39,12 @@ jobs:
       - name: Build APK
         working-directory: proj
         run: gradle assembleDebug --no-daemon -Pvc=${{ github.run_number }}
+      - name: Extract dex files for the module
+        run: |
+          APK=proj/app/build/outputs/apk/debug/app-debug.apk
+          mkdir -p proj/module/dex
+          unzip -j -o "$APK" 'classes*.dex' -d proj/module/dex
+          ls -l proj/module/dex
       - name: Package module (app bundled as system app)
         run: |
           APK=proj/app/build/outputs/apk/debug/app-debug.apk
