@@ -6,7 +6,7 @@ Game Launcher Pro is a root game launcher and game booster for Android. A small 
 
 It is built for people who want a "game mode" with real root control: CPU governor profiles, notification and call blocking, charging control and live phone temperature, all in one black and blue gaming interface.
 
-> Keywords: game launcher, game booster, game mode, root game mode, Magisk module, KernelSU module, APatch module, CPU governor, performance mode, bypass charging, FPS counter, in-game overlay, game HUD, screen recorder, DND while gaming, 120Hz lock, Xiaomi, Mi 11X.
+> Keywords: game launcher, game booster, game mode, root game mode, Magisk module, KernelSU module, APatch module, CPU governor, performance mode, bypass charging, FPS counter, in-game overlay, game HUD, screen recorder, DND while gaming, 120Hz lock, Xiaomi, A1Reyu.
 
 ---
 
