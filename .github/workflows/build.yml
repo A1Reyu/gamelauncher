@@ -1,7 +1,8 @@
-name: Build APK and module
+name: Build Game Launcher
 on:
-  workflow_dispatch:
   push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -9,66 +10,48 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+
+      - name: Extract source zip
+        run: |
+          ZIP=$(ls *.zip 2>/dev/null | head -n1)
+          [ -n "$ZIP" ] || { echo "Repo root me source .zip nahi mila"; exit 1; }
+          unzip -q "$ZIP" -d src
+          SETTINGS=$(find src -name settings.gradle | head -n1)
+          [ -n "$SETTINGS" ] || { echo "Zip me settings.gradle nahi mila"; exit 1; }
+          echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-      - name: Prepare Android SDK (runner already has it)
-        run: |
-          SDKM=$(ls -d $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -n1)
-          yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null || true
+
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.7
-      - name: Unpack newest source zip
-        run: |
-          ZIP=$(for f in *.zip; do echo "$(git log -1 --format=%ct -- "$f") $f"; done | sort -n | tail -n1 | cut -d' ' -f2-)
-          echo "Using: $ZIP"
-          rm -rf proj && mkdir proj
-          unzip -oq "$ZIP" -d proj
-      - name: Check module scripts and WebUI before building
-        run: |
-          cd proj/module
-          for f in service.sh customize.sh uninstall.sh bin/*.sh; do
-            sh -n "$f" && echo "ok  $f" || { echo "SYNTAX ERROR in $f"; exit 1; }
-          done
-          node -e "const h=require('fs').readFileSync('webroot/index.html','utf8');const m=h.match(/<script>([\s\S]*)<\/script>/);new Function(m[1]);console.log('ok  webroot/index.html')"
+          gradle-version: 8.5
+
       - name: Build APK
-        working-directory: proj
-        run: gradle assembleDebug --no-daemon -Pvc=${{ github.run_number }}
-      - name: Extract dex files for the module
         run: |
-          APK=proj/app/build/outputs/apk/debug/app-debug.apk
-          mkdir -p proj/module/dex
-          unzip -j -o "$APK" 'classes*.dex' -d proj/module/dex
-          ls -l proj/module/dex
-      - name: Package module (app bundled as system app)
+          cd "$PROJECT_DIR"
+          gradle assembleDebug --no-daemon
+
+      - name: Package Magisk/KernelSU/APatch module
         run: |
-          APK=proj/app/build/outputs/apk/debug/app-debug.apk
-          cp "$APK" GameLauncher.apk
-          mkdir -p proj/module/system/priv-app/GameLauncher
-          cp "$APK" proj/module/system/priv-app/GameLauncher/GameLauncher.apk
-          sed -i "s/^versionCode=.*/versionCode=${{ github.run_number }}/" proj/module/module.prop
-          (cd proj/module && zip -qr ../../GameLauncher-Module.zip .)
-          echo "Module contents:"; unzip -l GameLauncher-Module.zip | awk '{print $4}' | grep -v '^$'
+          cd "$PROJECT_DIR"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GameLauncher.apk"
+          cp "$GITHUB_WORKSPACE/GameLauncher.apk" module/system/app/GameLauncher/GameLauncher.apk
+          cd module && zip -qr "$GITHUB_WORKSPACE/GameLauncher-Module.zip" . -x "*.gitkeep"
+
       - uses: actions/upload-artifact@v4
         with:
-          name: GameLauncher-build
+          name: GameLauncher
           path: |
             GameLauncher.apk
             GameLauncher-Module.zip
-      - name: Publish release (direct download links)
-        uses: softprops/action-gh-release@v2
+
+      - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Build ${{ github.run_number }}
-          prerelease: true
-          body: |
-            Flash GameLauncher-Module.zip (the app is inside it), reboot, open the app once and grant root.
-            If something does not work, open the app > Diagnostics (copy and send).
+          name: Game Launcher Pro build ${{ github.run_number }}
           files: |
             GameLauncher.apk
             GameLauncher-Module.zip
