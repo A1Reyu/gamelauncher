@@ -13,11 +13,22 @@ jobs:
 
       - name: Extract source zip
         run: |
-          ZIP=$(ls *.zip 2>/dev/null | head -n1)
-          [ -n "$ZIP" ] || { echo "Repo root me source .zip nahi mila"; exit 1; }
-          unzip -q "$ZIP" -d src
-          SETTINGS=$(find src -name settings.gradle | head -n1)
-          [ -n "$SETTINGS" ] || { echo "Zip me settings.gradle nahi mila"; exit 1; }
+          mkdir -p src
+          for z in *.zip; do
+            [ -f "$z" ] || continue
+            echo "Extracting $z"
+            unzip -q -o "$z" -d "src/$(basename "$z" .zip)"
+          done
+          SETTINGS=$(find src -name 'settings.gradle*' | head -n1)
+          # fallback: project files uploaded directly (without zip)
+          [ -n "$SETTINGS" ] || SETTINGS=$(find . -maxdepth 2 -name 'settings.gradle*' -not -path './src/*' | head -n1)
+          if [ -z "$SETTINGS" ]; then
+            echo "settings.gradle nahi mila. Repo ki files:"
+            ls -la
+            find src -maxdepth 3
+            exit 1
+          fi
+          echo "Found: $SETTINGS"
           echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v4
