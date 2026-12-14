@@ -13,18 +13,19 @@ jobs:
 
       - name: Extract source zip
         run: |
-          mkdir -p src
-          for z in *.zip; do
-            [ -f "$z" ] || continue
-            echo "Extracting $z"
-            unzip -q -o "$z" -d "src/$(basename "$z" .zip)"
-          done
-          SETTINGS=$(find src -name 'settings.gradle*' | head -n1)
-          # fallback: project files uploaded directly (without zip)
-          [ -n "$SETTINGS" ] || SETTINGS=$(find . -maxdepth 2 -name 'settings.gradle*' -not -path './src/*' | head -n1)
-          if [ -z "$SETTINGS" ]; then
-            echo "settings.gradle nahi mila. Repo ki files:"
+          # Prefer GameLauncher-Source.zip; otherwise use the first zip in the repo root
+          if [ -f GameLauncher-Source.zip ]; then ZIP=GameLauncher-Source.zip; else ZIP=$(ls *.zip 2>/dev/null | head -n1); fi
+          if [ -z "$ZIP" ]; then
+            echo "Repo root me source .zip nahi mila. Repo ki files:"
             ls -la
+            exit 1
+          fi
+          echo "Using zip: $ZIP"
+          mkdir -p src
+          unzip -q -o "$ZIP" -d src
+          SETTINGS=$(find src -name 'settings.gradle*' | head -n1)
+          if [ -z "$SETTINGS" ]; then
+            echo "$ZIP me settings.gradle nahi mila. Zip ki files:"
             find src -maxdepth 3
             exit 1
           fi
@@ -38,7 +39,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.5
+          gradle-version: 8.9
 
       - name: Build APK
         run: |
