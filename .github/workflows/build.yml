@@ -50,7 +50,7 @@ jobs:
         run: |
           cd "$PROJECT_DIR"
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GameLauncher.apk"
-          sed -i "s/^versionCode=.*/versionCode=${{ github.run_number }}/; s/^version=.*/version=v2.0.${{ github.run_number }}/" module/module.prop
+          sed -i "s/^versionCode=.*/versionCode=${{ github.run_number }}/; s/^version=.*/version=v2.1.${{ github.run_number }}/" module/module.prop
           mkdir -p module/system/priv-app/GameLauncher
           cp "$GITHUB_WORKSPACE/GameLauncher.apk" module/system/priv-app/GameLauncher/GameLauncher.apk
           cd module && zip -qr "$GITHUB_WORKSPACE/GameLauncher-Module.zip" . -x "*.gitkeep"
@@ -66,8 +66,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Game Launcher Pro v2.0 build ${{ github.run_number }}
+          name: Game Launcher Pro v2.1 build ${{ github.run_number }}
           files: |
             GameLauncher.apk
             GameLauncher-Module.zip
-            
